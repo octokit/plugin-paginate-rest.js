@@ -45,7 +45,7 @@ type KnownKeys<T> = Extract<
   Exclude<keyof T, PaginationMetadataKeys>
 >;
 type KeysMatching<T, V> = {
-  [K in keyof T]: T[K] extends V ? K : never;
+  [K in keyof T]-?: NonNullable<T[K]> extends V ? K : never;
 }[keyof T];
 type KnownKeysMatching<T, V> = KeysMatching<Pick<T, KnownKeys<T>>, V>;
 
@@ -54,7 +54,7 @@ type KnownKeysMatching<T, V> = KeysMatching<Pick<T, KnownKeys<T>>, V>;
 type GetResultsType<T> = T extends { data: any[] }
   ? T["data"]
   : T extends { data: object }
-    ? T["data"][KnownKeysMatching<T["data"], any[]>]
+    ? NonNullable<T["data"][KnownKeysMatching<T["data"], any[]>]>
     : never;
 
 // Extract the pagination keys from the response object in order to return them alongside the paginated results

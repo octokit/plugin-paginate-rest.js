@@ -3,7 +3,11 @@
 import { Octokit } from "@octokit/core";
 import { restEndpointMethods } from "@octokit/plugin-rest-endpoint-methods";
 
-import { paginateRest, PaginatingEndpoints } from "../src/index.ts";
+import {
+  composePaginateRest,
+  paginateRest,
+  PaginatingEndpoints,
+} from "../src/index.ts";
 
 const MyOctokit = Octokit.plugin(paginateRest, restEndpointMethods);
 const octokit = new MyOctokit();
@@ -184,6 +188,84 @@ export async function knownRouteWithNamespacedResponseIterator() {
   )) {
     console.log(response.data[0].owner.login);
   }
+}
+
+export async function environmentRequestMethod() {
+  const results = await octokit.paginate(
+    octokit.rest.repos.getAllEnvironments,
+    {
+      owner: "octokit",
+      repo: "example",
+    },
+  );
+  console.log(results.map((environment) => environment.name));
+  // @ts-expect-error Pagination returns the environments array, not its original wrapper.
+  console.log(results.environments);
+}
+
+export async function environmentRequestMethodIterator() {
+  for await (const response of octokit.paginate.iterator(
+    octokit.rest.repos.getAllEnvironments,
+    { owner: "octokit", repo: "example" },
+  )) {
+    console.log(response.data.map((environment) => environment.name));
+    console.log(response.data.total_count);
+    // @ts-expect-error The normalized page no longer has an environments property.
+    console.log(response.data.environments);
+  }
+}
+
+export async function environmentRequestMethodMapFunction() {
+  const names = await octokit.paginate(
+    octokit.rest.repos.getAllEnvironments,
+    { owner: "octokit", repo: "example" },
+    (response) => {
+      console.log(response.data.total_count);
+      // @ts-expect-error The callback receives the normalized array, not the wrapper.
+      console.log(response.data.environments);
+      return response.data.map((environment) => environment.name);
+    },
+  );
+  console.log(names.map((name) => name.toUpperCase()));
+}
+
+export async function composedEnvironmentRequestMethod() {
+  const results = await composePaginateRest(
+    octokit,
+    octokit.rest.repos.getAllEnvironments,
+    { owner: "octokit", repo: "example" },
+  );
+  console.log(results.map((environment) => environment.id));
+  // @ts-expect-error Composed pagination also returns the normalized array.
+  console.log(results.environments);
+}
+
+export async function composedEnvironmentRequestMethodIterator() {
+  for await (const response of composePaginateRest.iterator(
+    octokit,
+    octokit.rest.repos.getAllEnvironments,
+    { owner: "octokit", repo: "example" },
+  )) {
+    console.log(response.data.map((environment) => environment.id));
+    console.log(response.data.total_count);
+    // @ts-expect-error The normalized page no longer has an environments property.
+    console.log(response.data.environments);
+  }
+}
+
+export async function composedEnvironmentRequestMethodMapFunction() {
+  const names = await composePaginateRest(
+    octokit,
+    octokit.rest.repos.getAllEnvironments,
+    { owner: "octokit", repo: "example" },
+    (response) => {
+      console.log(response.data.total_count);
+      // @ts-expect-error The callback receives the normalized array, not the wrapper.
+      console.log(response.data.environments);
+      return response.data.map((environment) => environment.name);
+    },
+  );
+  console.log(names.map((name) => name.toUpperCase()));
 }
 
 export async function requestMethodWithNamespacedResponse() {
