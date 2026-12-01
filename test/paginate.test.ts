@@ -10,6 +10,30 @@ const ORG2 = { id: 2 };
 
 const TestOctokit = Octokit.plugin(paginateRest, restEndpointMethods);
 describe("pagination", () => {
+  it("normalizes environments returned by a request-method iterator", async () => {
+    const environment = { id: 1, name: "production" };
+    const mock = fetchMock
+      .createInstance()
+      .get("https://api.github.com/repos/octokit/example/environments", {
+        total_count: 1,
+        environments: [environment],
+      });
+    const octokit = new TestOctokit({ request: { fetch: mock.fetchHandler } });
+    const iterator = octokit.paginate
+      .iterator(octokit.rest.repos.getAllEnvironments, {
+        owner: "octokit",
+        repo: "example",
+      })
+      [Symbol.asyncIterator]();
+
+    const page = await iterator.next();
+    expect(Array.isArray(page.value.data)).toBe(true);
+    expect(page.value.data.map((value) => value.name)).toEqual(["production"]);
+    expect(page.value.data.total_count).toBe(1);
+    expect(page.value.data).not.toHaveProperty("environments");
+    expect(await iterator.next()).toEqual({ done: true });
+  });
+
   it("Test ReDoS - attack string", async () => {
     const ReDosOctokit = Octokit.plugin(paginateRest);
     const octokit = new ReDosOctokit({
