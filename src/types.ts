@@ -64,10 +64,15 @@ type GetPaginationKeys<T> = T extends { data: any[] }
     ? Pick<T["data"], Extract<keyof T["data"], PaginationMetadataKeys>>
     : never;
 
+type GetCommitRoute = "GET /repos/{owner}/{repo}/commits/{ref}";
+
 // Ensure that the type always returns the paginated results and not a mix of paginated results and the response object
-type NormalizeResponse<T> = Omit<T, "data"> & {
-  data: GetResultsType<T> & GetPaginationKeys<T>;
-};
+type NormalizeResponse<T> =
+  T extends OctokitTypes.Endpoints[GetCommitRoute]["response"]
+    ? PaginatingEndpoints[GetCommitRoute]["response"]
+    : Omit<T, "data"> & {
+        data: GetResultsType<T> & GetPaginationKeys<T>;
+      };
 type DataType<T> = "data" extends keyof T ? T["data"] : unknown;
 
 export interface MapFunction<

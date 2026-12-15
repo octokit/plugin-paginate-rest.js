@@ -24,6 +24,21 @@ export async function knownRouteWithParameters() {
   }
 }
 
+export async function commitFiles() {
+  const params = { owner: "octocat", repo: "hello-world", ref: "abc" };
+  const files = await octokit.paginate(
+    "GET /repos/{owner}/{repo}/commits/{ref}",
+    params,
+  );
+  files.map((file) => file.filename);
+  for await (const page of octokit.paginate.iterator(
+    octokit.rest.repos.getCommit,
+    params,
+  )) {
+    page.data.map((file) => file.filename);
+  }
+}
+
 export async function knownRouteWithMapFunction() {
   const results = await octokit.paginate("GET /repositories", (response) => {
     return response.data.map((repository) => {

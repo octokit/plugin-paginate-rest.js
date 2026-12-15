@@ -25,9 +25,6 @@ const ENDPOINTS_WITH_UNDOCUMENTED_PER_PAGE_ATTRIBUTE = [
 // Endpoints with a documented `per_page` query parameter that are, in fact,
 // not paginated (or are paginated in an unusual way)
 const ENDPOINTS_WITH_PER_PAGE_ATTRIBUTE_THAT_BEHAVE_DIFFERENTLY = [
-  // Only the `files` key inside the commit is paginated. The rest is duplicated across
-  // all pages. Handling this case properly requires custom code.
-  { scope: "repos", id: "get-commit" },
   // These endpoints use `POST` instead of `GET` and requires a request body.
   // Handling this case properly requires custom code.
   { scope: "orgs", id: "list-attestations-bulk" },
@@ -118,9 +115,13 @@ function sortEndpoints(endpoints) {
 
 function endpointToTypes(endpoint) {
   const key = endpointToKey(endpoint);
-  const response = endpoint.resultsKey
-    ? `Endpoints[${key}]["response"] & { data: Endpoints[${key}]["response"]["data"]["${endpoint.resultsKey}"] }`
-    : `Endpoints[${key}]["response"]`;
+  let response = `Endpoints[${key}]["response"]`;
+  if (endpoint.url === "/repos/{owner}/{repo}/commits/{ref}") {
+    // The first array is parents. Only the optional files array is paginated.
+    response = `Omit<${response}, "data"> & { data: NonNullable<${response}["data"]["files"]> }`;
+  } else if (endpoint.resultsKey) {
+    response = `${response} & { data: ${response}["data"]["${endpoint.resultsKey}"] }`;
+  }
 
   return `
   /**

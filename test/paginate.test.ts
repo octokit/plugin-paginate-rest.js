@@ -999,6 +999,58 @@ describe("pagination", () => {
       });
   });
 
+  it("paginates the files of a commit without repeating its parents", async () => {
+    const commit = {
+      sha: "abc",
+      url: "https://api.github.com/repos/octocat/hello-world/commits/abc",
+      commit: { message: "Update files" },
+      parents: [{ sha: "def" }],
+    };
+    const next =
+      "https://api.github.com/repositories/1/commits/abc?per_page=1&page=2";
+    const mock = fetchMock
+      .createInstance()
+      .get(`${commit.url}?per_page=1`, {
+        body: { ...commit, files: [{ filename: "a.txt" }] },
+        headers: { link: `<${next}>; rel="next", <${next}>; rel="last"` },
+      })
+      .get(next, {
+        body: { ...commit, files: [{ filename: "b.txt" }] },
+      });
+    const octokit = new TestOctokit({ request: { fetch: mock.fetchHandler } });
+    const files = await octokit.paginate(
+      "GET /repos/{owner}/{repo}/commits/{ref}",
+      {
+        owner: "octocat",
+        repo: "hello-world",
+        ref: "abc",
+        per_page: 1,
+      },
+    );
+    expect(files).toEqual([{ filename: "a.txt" }, { filename: "b.txt" }]);
+  });
+
+  it("returns an empty page for a commit without files", async () => {
+    const mock = fetchMock
+      .createInstance()
+      .get("https://api.github.com/repos/octocat/hello-world/commits/abc", {
+        body: { sha: "abc", commit: { message: "Empty" }, parents: [] },
+      });
+    const octokit = new TestOctokit({ request: { fetch: mock.fetchHandler } });
+    const pages = [];
+    for await (const page of octokit.paginate.iterator(
+      octokit.rest.repos.getCommit,
+      {
+        owner: "octocat",
+        repo: "hello-world",
+        ref: "abc",
+      },
+    )) {
+      pages.push(page.data);
+    }
+    expect(pages).toEqual([[]]);
+  });
+
   it(".paginate() with results namespace (GET /repos/{owner}/{repo}/compare/{basehead})", () => {
     const result1 = {
       total_commits: 2,
