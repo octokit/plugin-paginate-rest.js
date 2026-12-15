@@ -1332,6 +1332,21 @@ export interface PaginatingEndpoints {
   };
 
   /**
+   * @see https://docs.github.com/rest/commits/commits#get-a-commit
+   */
+  "GET /repos/{owner}/{repo}/commits/{ref}": {
+    parameters: Endpoints["GET /repos/{owner}/{repo}/commits/{ref}"]["parameters"];
+    response: Omit<
+      Endpoints["GET /repos/{owner}/{repo}/commits/{ref}"]["response"],
+      "data"
+    > & {
+      data: NonNullable<
+        Endpoints["GET /repos/{owner}/{repo}/commits/{ref}"]["response"]["data"]["files"]
+      >;
+    };
+  };
+
+  /**
    * @see https://docs.github.com/rest/checks/runs#list-check-runs-for-a-git-reference
    */
   "GET /repos/{owner}/{repo}/commits/{ref}/check-runs": {
@@ -2566,6 +2581,7 @@ export const paginatingEndpoints: (keyof PaginatingEndpoints)[] = [
   "GET /repos/{owner}/{repo}/commits",
   "GET /repos/{owner}/{repo}/commits/{commit_sha}/comments",
   "GET /repos/{owner}/{repo}/commits/{commit_sha}/pulls",
+  "GET /repos/{owner}/{repo}/commits/{ref}",
   "GET /repos/{owner}/{repo}/commits/{ref}/check-runs",
   "GET /repos/{owner}/{repo}/commits/{ref}/check-suites",
   "GET /repos/{owner}/{repo}/commits/{ref}/status",

@@ -27,6 +27,15 @@ export function normalizePaginatedListResponse(
       data: [],
     };
   }
+  // Get a commit repeats the commit and its parents on every page.
+  if (
+    "sha" in response.data &&
+    "commit" in response.data &&
+    "parents" in response.data
+  ) {
+    return { ...response, data: response.data.files ?? [] };
+  }
+
   const responseNeedsNormalization =
     ("total_count" in response.data || "total_commits" in response.data) &&
     !("url" in response.data);
